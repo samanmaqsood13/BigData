@@ -1,0 +1,48 @@
+# Step 1: Required Libraries
+import pandas as pd
+import re
+from collections import defaultdict
+
+# Step 2: Read the TXT File (Dialog Pairs: Tab Separated)
+file_path = "Desktop\dialogs.txt"
+df = pd.read_csv(file_path, sep='\t', header=None, names=["user", "bot"])
+df.dropna(inplace=True)  # remove blank rows
+print("Sample Dialogs:")
+df.head()
+
+# Step 3: Clean Text Function
+def clean_text(text):
+    text = str(text).lower()
+    text = re.sub(r"[^a-zA-Z0-9\s]", "", text)  # remove special characters
+    text = re.sub(r"\s+", " ", text).strip()    # remove extra spaces
+    return text
+
+# Apply cleaning
+df["user_clean"] = df["user"].apply(clean_text)
+df["bot_clean"] = df["bot"].apply(clean_text)
+df[["user_clean", "bot_clean"]].head()
+
+# Step 4: Intent Assignment (Very Basic Rule-Based Example)
+def assign_intent(message):
+    if any(word in message for word in ["hi", "hello", "how are you", "how's it going"]):
+        return "greeting"
+    elif any(word in message for word in ["bye", "goodbye", "see you", "talk to you later"]):
+        return "goodbye"
+    elif any(word in message for word in ["weather", "rain", "hot", "cold"]):
+        return "weather"
+    elif any(word in message for word in ["school", "class", "college", "study"]):
+        return "school_chat"
+    elif any(word in message for word in ["movie", "film", "watch"]):
+        return "movie_plan"
+    else:
+        return "general_chat"
+
+df["intent"] = df["user_clean"].apply(assign_intent)
+df[["user_clean", "intent"]].head()
+
+# Step 5: Save Cleaned + Labeled Data
+df.to_csv("processed_chat_data.csv", index=False)
+
+# Step 6: Data Ready for ChatterBot Training
+# You can now feed processed_chat_data.csv into ChatterBot's training system using message-response pairs.
+print("✅ Data processing complete. Ready for ChatterBot training.")
